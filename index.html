@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chủ đề 2: Xây dựng NFA-ε &amp; Kiểm tra chuỗi</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-content">
+      <div>
+        <span class="badge">Lý thuyết tính toán • Chủ đề 2</span>
+        <h1>Xây dựng NFA-ε &amp; Kiểm tra chuỗi thuộc ngôn ngữ</h1>
+        <p class="subtitle">
+          Mô hình Automat hữu hạn không đơn định có dịch chuyển epsilon:
+          <code>M = (Q, Σ, δ, q₀, F)</code>
+        </p>
+      </div>
+      <div class="preset-box">
+        <label for="preset-select">Ví dụ mẫu:</label>
+        <select id="preset-select"></select>
+        <button id="btn-load-preset" class="btn btn-secondary">Nạp mẫu</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="layout">
+    <!-- Cột trái: Xây dựng NFA-ε -->
+    <section class="panel builder-panel">
+      <div class="panel-header">
+        <h2>1. Xây dựng NFA-ε</h2>
+      </div>
+
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="regex">Từ Regex</button>
+        <button class="tab-btn" data-tab="manual">Nhập thủ công</button>
+        <button class="tab-btn" data-tab="file">Nạp file (.txt)</button>
+      </div>
+
+      <!-- Tab Regex -->
+      <div id="tab-regex" class="tab-content active">
+        <label class="field-label" for="regex-input">Biểu thức chính quy (Regex):</label>
+        <div class="input-row">
+          <input type="text" id="regex-input" value="(a|b)*abb" placeholder="Ví dụ: (a|b)*abb" />
+          <button id="btn-build-regex" class="btn btn-primary">Xây dựng</button>
+        </div>
+        <div class="quick-symbols">
+          <span>Chèn nhanh:</span>
+          <button type="button" class="chip" data-insert="ε">ε</button>
+          <button type="button" class="chip" data-insert="+">+ (hợp)</button>
+          <button type="button" class="chip" data-insert="|">| (hợp)</button>
+          <button type="button" class="chip" data-insert="*">* (0+)</button>
+          <button type="button" class="chip" data-insert="?">? (0/1)</button>
+          <button type="button" class="chip" data-insert="()">( )</button>
+        </div>
+        <p class="hint">
+          Cú pháp hỗ trợ: nối trực tiếp (<code>ab</code>), hợp (<code>a+b</code> hoặc <code>a|b</code>),
+          sao Kleene (<code>a*</code>), tuỳ chọn (<code>a?</code>),
+          ngoặc <code>(...)</code>, và <code>ε</code> (hoặc <code>@</code>).
+        </p>
+      </div>
+
+      <!-- Tab Manual -->
+      <div id="tab-manual" class="tab-content">
+        <div class="form-grid">
+          <div>
+            <label class="field-label" for="manual-states">Tập trạng thái Q (cách nhau dấu phẩy):</label>
+            <input type="text" id="manual-states" value="q0, q1, q2" />
+          </div>
+          <div class="two-cols">
+            <div>
+              <label class="field-label" for="manual-start">Bắt đầu q₀:</label>
+              <input type="text" id="manual-start" value="q0" />
+            </div>
+            <div>
+              <label class="field-label" for="manual-accept">Kết thúc F:</label>
+              <input type="text" id="manual-accept" value="q2" />
+            </div>
+          </div>
+        </div>
+
+        <div class="transitions-header">
+          <label class="field-label">Hàm chuyển δ(q, a) → q':</label>
+          <button type="button" id="btn-add-trans" class="btn btn-small btn-secondary">+ Thêm cạnh</button>
+        </div>
+        <div id="manual-transitions-list" class="transitions-list"></div>
+
+        <button id="btn-build-manual" class="btn btn-primary full-width">Áp dụng NFA-ε</button>
+      </div>
+
+      <!-- Tab Nạp file (.txt) theo chuẩn THLT 22 -->
+      <div id="tab-file" class="tab-content">
+        <label class="field-label" for="txt-file-input">Chọn tệp văn bản (<code>.txt</code>) chứa cấu trúc NFA-ε:</label>
+        <div class="input-row file-picker-row">
+          <div class="file-btn-wrap">
+            <span class="btn btn-secondary">Chọn tệp .txt...</span>
+            <input type="file" id="txt-file-input" accept=".txt,text/plain" class="file-overlay-input" />
+          </div>
+          <span id="txt-file-name" class="file-name-label">Chưa chọn tệp</span>
+          <button type="button" id="btn-download-txt" class="btn btn-small btn-secondary" title="Tải xuống NFA-ε hiện tại dạng nfa.txt">Tải nfa.txt</button>
+        </div>
+
+        <label class="field-label" for="txt-content-input" style="margin-top: 10px;">Nội dung <code>nfa.txt</code> (có thể sửa trực tiếp):</label>
+        <textarea id="txt-content-input" rows="8" spellcheck="false" style="font-family: ui-monospace, monospace;"></textarea>
+        <button type="button" id="btn-build-txt" class="btn btn-primary full-width">Nạp NFA-ε từ nội dung trên</button>
+
+        <p class="hint">
+          Quy ước <code>nfa.txt</code> (Báo cáo THLT 22): Dòng 1: <code>Q</code>; Dòng 2: <code>Σ</code>;
+          Dòng 3: <code>q₀</code>; Dòng 4: <code>F</code> (cách nhau dấu cách);
+          các dòng sau là <code>trạng_thái_nguồn</code> rồi <code>nhãn đích1 đích2...</code> (dùng <code>e</code> cho <code>ε</code>).
+        </p>
+      </div>
+
+      <div id="builder-error" class="error-banner hidden"></div>
+
+      <!-- Tóm tắt 5-bộ hiện tại -->
+      <div class="tuple-summary">
+        <h3>Thông số NFA-ε hiện tại</h3>
+        <div class="tuple-grid">
+          <div><strong>Q:</strong> <span id="sum-states">-</span></div>
+          <div><strong>Σ:</strong> <span id="sum-alphabet">-</span></div>
+          <div><strong>q₀:</strong> <span id="sum-start">-</span></div>
+          <div><strong>F:</strong> <span id="sum-accept">-</span></div>
+        </div>
+      </div>
+
+      <!-- Bảng hàm chuyển & ε-closure -->
+      <div class="sub-tabs">
+        <button class="sub-tab-btn active" data-subtab="delta">Bảng chuyển δ</button>
+        <button class="sub-tab-btn" data-subtab="closure">Bảng ε-closure(q)</button>
+      </div>
+      <div id="subtab-delta" class="subtab-content active">
+        <div class="table-wrap" id="delta-table-container"></div>
+      </div>
+      <div id="subtab-closure" class="subtab-content">
+        <div class="table-wrap" id="closure-table-container"></div>
+      </div>
+    </section>
+
+    <!-- Cột phải: Thanh nav chọn mục 2 & 3 -->
+    <section class="right-column">
+      <nav class="right-nav" aria-label="Chọn mục hiển thị">
+        <button type="button" class="right-nav-btn active" data-right-tab="graph">2. Đồ thị trạng thái NFA-ε</button>
+        <button type="button" class="right-nav-btn" data-right-tab="sim">3. Kiểm tra chuỗi &amp; Mô phỏng</button>
+        <button type="button" class="right-nav-btn" data-right-tab="both">Xem cả 2</button>
+      </nav>
+
+      <!-- Đồ thị SVG -->
+      <div id="right-panel-graph" class="panel graph-panel">
+        <div class="panel-header">
+          <h2>2. Đồ thị trạng thái NFA-ε</h2>
+          <div class="graph-legend">
+            <span class="legend-item"><i class="dot dot-active"></i> Đang hoạt động</span>
+            <span class="legend-item"><i class="dot dot-accept"></i> Trạng thái kết thúc (F)</span>
+            <span class="legend-item"><i class="line-eps"></i> Chuyển ε</span>
+            <div class="zoom-controls">
+              <button type="button" id="btn-zoom-out" class="btn btn-small btn-secondary" title="Thu nhỏ">−</button>
+              <button type="button" id="btn-zoom-reset" class="btn btn-small btn-secondary" title="Kích thước chuẩn 100%">100%</button>
+              <button type="button" id="btn-zoom-in" class="btn btn-small btn-secondary" title="Phóng to">+</button>
+              <button type="button" id="btn-zoom-fit" class="btn btn-small btn-secondary" title="Thu gọn vừa khung">Vừa khung</button>
+            </div>
+            <button id="btn-reset-layout" class="btn btn-small btn-secondary">Căn lại bố cục</button>
+          </div>
+        </div>
+        <div class="svg-container">
+          <svg id="nfa-svg" viewBox="0 0 860 360" preserveAspectRatio="xMidYMid meet"></svg>
+        </div>
+        <p class="hint small">Mẹo: Có thể kéo thả các đỉnh (trạng thái) trên đồ thị để sắp xếp lại góc nhìn.</p>
+      </div>
+
+      <!-- Kiểm tra chuỗi & Mô phỏng -->
+      <div id="right-panel-sim" class="panel sim-panel hidden">
+        <div class="panel-header">
+          <h2>3. Kiểm tra chuỗi &amp; Mô phỏng từng bước</h2>
+        </div>
+
+        <div class="sim-controls">
+          <div class="input-row">
+            <input type="text" id="test-string" value="abb" placeholder="Nhập chuỗi w (để trống = chuỗi rỗng ε)" />
+            <button id="btn-empty-string" class="btn btn-secondary" title="Kiểm tra chuỗi rỗng ε">ε (rỗng)</button>
+            <button id="btn-check-string" class="btn btn-primary">Kiểm tra ngay</button>
+          </div>
+
+          <div class="step-toolbar">
+            <button id="btn-step-reset" class="btn btn-secondary btn-small">⏮ Đầu</button>
+            <button id="btn-step-prev" class="btn btn-secondary btn-small">◀ Trước</button>
+            <button id="btn-step-next" class="btn btn-secondary btn-small">▶ Tiếp</button>
+            <button id="btn-step-play" class="btn btn-secondary btn-small">⏯ Tự động</button>
+            <span id="step-indicator" class="step-badge">Bước 0 / 0</span>
+          </div>
+        </div>
+
+        <!-- Thanh tiến trình ký tự + Kết quả -->
+        <div class="sim-status-row">
+          <div class="tape-view" id="tape-view"></div>
+          <div id="result-badge" class="result-badge neutral">Chưa kiểm tra</div>
+        </div>
+        <p id="result-detail" class="result-detail"></p>
+
+        <!-- Bảng trace từng bước -->
+        <div class="table-wrap trace-wrap">
+          <table class="data-table" id="trace-table">
+            <thead>
+              <tr>
+                <th>Bước</th>
+                <th>Ký tự</th>
+                <th>Tập hiện tại S</th>
+                <th>move(S, a)</th>
+                <th>ε-closure (S')</th>
+                <th>Diễn giải</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+
+        <!-- Batch test -->
+        <details class="batch-box">
+          <summary>Kiểm tra hàng loạt nhiều chuỗi (Batch Test)</summary>
+          <div class="batch-inner">
+            <textarea id="batch-input" rows="4" placeholder="Mỗi dòng 1 chuỗi cần kiểm tra (dòng trống = ε)"></textarea>
+            <div class="batch-actions">
+              <button id="btn-run-batch" class="btn btn-primary btn-small">Chạy kiểm tra hàng loạt</button>
+            </div>
+            <div id="batch-results" class="table-wrap"></div>
+          </div>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <script src="nfa.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

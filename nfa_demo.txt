@@ -1,0 +1,15 @@
+s0 s1 s2 s3 s4 s5
+a b c
+s0
+s5
+s0
+e s1 s3
+s1
+a s2
+s2
+b s0
+s3
+a s4
+e s4
+s4
+c s5
